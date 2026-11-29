@@ -14,7 +14,6 @@
 # Needs openssl + python3 + network; run with the sandbox disabled.
 
 set -u
-AE=${AE:-/home/paul/scm/aether/build/ae}
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="$HERE/build"
 PORT=${PORT:-8443}

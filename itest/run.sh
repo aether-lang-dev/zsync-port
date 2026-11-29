@@ -14,7 +14,6 @@
 # Usage: ae/itest/run.sh   (run from the repo's ae/ dir after `make bins`)
 
 set -u
-AE=${AE:-/home/paul/scm/aether/build/ae}
 HERE="$(cd "$(dirname "$0")/.." && pwd)"     # the repo root
 BIN="$HERE/build"
 PORT=${PORT:-8079}
