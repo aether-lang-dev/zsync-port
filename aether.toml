@@ -5,7 +5,7 @@ name = "zsync"
 license = "Artistic-2.0"
 
 [dependencies]
-"github.com/aether-lang-dev/aether-extra-cryptography" = "v0.1.0"
+"github.com/aether-lang-dev/aether-extra-cryptography" = "v0.1.1"
 
 [dependency-hashes]
-"github.com/aether-lang-dev/aether-extra-cryptography" = "sha256-ca6a7a24defb4878ef99fda3a76fe48df2ce7fd30f8e5a43b4033e757403ec0e"
+"github.com/aether-lang-dev/aether-extra-cryptography" = "sha256-47d352702ea8f8a9ed3f63b67cc6e558449e618f3f2739e7ec06dd8bd45e5c5d"
