@@ -8,6 +8,11 @@
 AE      ?= ae
 AETHERC ?= aetherc
 CFLAGS_AE := $(shell $(AE) cflags)
+# The module search path with aether.toml's dependencies on it (the
+# aether-extra-cryptography package's MD4 and SHA-1), for the aetherc
+# compiles below: `ae run` finds dependencies itself, aetherc only through
+# AETHER_LIB_DIR.
+export AETHER_LIB_DIR := $(shell $(AE) lib-path | tr '\n' ':' | sed 's/:$$//')
 CC      ?= cc
 
 # Sidecar C objects (positional I/O shim).

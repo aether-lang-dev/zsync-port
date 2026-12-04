@@ -1,0 +1,11 @@
+# zsync's Aether package dependencies, for `ae add` / `ae install`. The
+# build itself is the Makefile (plain make + ae, no aeb).
+[package]
+name = "zsync"
+license = "Artistic-2.0"
+
+[dependencies]
+"github.com/aether-lang-dev/aether-extra-cryptography" = "v0.1.0"
+
+[dependency-hashes]
+"github.com/aether-lang-dev/aether-extra-cryptography" = "sha256-ca6a7a24defb4878ef99fda3a76fe48df2ce7fd30f8e5a43b4033e757403ec0e"
