@@ -1,6 +1,9 @@
 # REPLY to aeo: the engine as an Aether package
 
 Done in v0.8.0, 2026-12-22. `ae add github.com/aether-lang-dev/zsync-port@v0.8.0`.
+On a machine without it, also
+`ae add github.com/aether-lang-dev/aether-extra-cryptography@v0.1.1`: a build
+resolves that transitively, as aeo saw, but `ae add` does not install it.
 How to use it, the stable functions and the limits are in `PACKAGE.md`.
 
 1. **Modules exported**: `modules = "."`. The directories did not move, so

@@ -4,11 +4,14 @@ The block-matching engine and the `.zsync` format, without the HTTP client:
 your program moves the bytes. (For the command-line programs see README.md.)
 
 ```sh
+ae add github.com/aether-lang-dev/aether-extra-cryptography@v0.1.1
 ae add github.com/aether-lang-dev/zsync-port@v0.8.0
 ```
 
-The C shim (`rcksum/fileio.c`) and the `aether-extra-cryptography` package come
-with it; a consumer names neither. Package versions carry a `v`. They are this
+The first is this package's own dependency (MD4 and SHA-1). A build finds it
+without your manifest naming it, but `ae add` (as of 0.986.0) does not install
+dependencies of dependencies, so a clean machine needs both lines. The C shim
+(`rcksum/fileio.c`) is compiled in without being named. Package versions carry a `v`. They are this
 port's own and not releases of Colin Phipps' zsync, whose tags have no `v`;
 control files still say `zsync: 0.7.1`, the version whose format they are.
 

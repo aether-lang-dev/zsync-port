@@ -87,7 +87,7 @@ install -D man/zsync.1 man/zsyncmake.1 /usr/local/man/man1/
 ### As an Aether package
 
 The engine can be compiled into another Aether program, which moves the bytes
-itself: `ae add github.com/aether-lang-dev/zsync-port@v0.8.0`. See
+itself. See
 [PACKAGE.md](PACKAGE.md) for the functions and limits, and
 [LICENSING.md](LICENSING.md) for what the licence means for such a program.
 

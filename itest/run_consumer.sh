@@ -10,7 +10,7 @@
 # stops declaring its @source.
 #
 # Needs ae and a C compiler; no network once aether-extra-cryptography is
-# installed (`ae install`). With zig on PATH it is also cross-built for
+# installed (`ae add` it, at the version in aether.toml). With zig on PATH it is also cross-built for
 # aarch64-linux-musl (built, not run).
 
 set -u

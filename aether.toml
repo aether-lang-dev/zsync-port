@@ -1,5 +1,5 @@
 # zsync as an Aether package (see PACKAGE.md), and its dependencies, for
-# `ae add` / `ae install`. The build itself is the Makefile (plain make + ae,
+# `ae add`. The build itself is the Makefile (plain make + ae,
 # no aeb). modules = "." because the modules import each other by dotted path.
 [package]
 name = "zsync"
