@@ -49,7 +49,7 @@ git -C "$REPO" archive legacy_golang | tar -x -C "$GO_SRC"
 "$WORK/go_zsyncmake" -b 1024 -o "$WORK/go_ref.zsync" \
     -u http://example/ctltest.dat -f ctltest.dat "$WORK/ctltest.dat"
 
-# 5. go_mtime.txt — the exact MTime header string, fed back to mklib in the test.
+# 5. go_mtime.txt — the exact MTime header string, fed back to zsync.generate in the test.
 python3 - "$WORK/go_ref.zsync" "$WORK/go_mtime.txt" <<'PY'
 import sys
 mt=""

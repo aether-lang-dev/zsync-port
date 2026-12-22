@@ -50,12 +50,14 @@ unit suites as `make test` (one `aether.program_test` each, 8/8). Each
 `build.start()` / `aether.program(b)` form is gone (current aeb rejects it).
 Every node uses `no_closure_regen()` (plain whole-program `aetherc`, like the
 Makefile; the default per-module `--emit=lib` pass refuses std.fs/std.http
-imports without caps) and `extra_source("../../rcksum/fileio.c")` for the C
-shim (the tests use `rcksum/fileio.c` relative to the repo root). aeb is a
+imports without caps). The C shim comes in by `@source` in `rcksum/fileio.ae`;
+an `extra_source` of it as well is a duplicate-symbol link error. aeb is a
 build TOOL here: it does NOT relicense the Artistic-2.0 output (see top).
 The HTTP integration suites (`itest/`) stay on `make itest`.
 
-- `make test` → 7 test files, ~94 asserts, all parity-checked vs Go. Green = good.
+- `make test` → 8 test files, 156 asserts, mostly parity-checked vs Go. Green = good.
+- `make itest-consumer` → a scratch project using the engine as a package
+  (PACKAGE.md: stable functions, limits). Do not break those names.
 - `make bins` → build/{zsync,zsyncmake,fileserver,server_dsl_example}.
 - `make itest` → full client+server HTTP round-trip (needs network; run with
   sandbox disabled). Prints PASS.
@@ -80,9 +82,9 @@ The HTTP integration suites (`itest/`) stay on `make itest`.
   rsum + MD4 + rhash + log2), `rcksum` (hash tables + bithash + rolling
   matcher + scatter-write), `fileio.{ae,c}` (the C shim: positional I/O,
   mutable byte buffers, dup16, slice/pad, RFC1123Z).
-- `zsync/` — `control` (.zsync parser), `download` (high-level State; named
+- `zsync/` — `control` (.zsync parser), `generate` (.zsync maker), `download` (high-level State; named
   `download` because `state` is reserved).
-- `cmd/` — `zsync` (client) + `clientlib`; `zsyncmake` + `mklib` (generator);
+- `cmd/` — `zsync` (client) + `clientlib`; `zsyncmake` (generator, over `zsync/generate`);
   `fileserver` (native Range server); `serverdsl` + `server_dsl_example`
   (the config-IS-code closure-DSL surface).
 - `test/assert.ae` — tiny in-tree harness (`new/ok/eq_int/eq_str/report`,

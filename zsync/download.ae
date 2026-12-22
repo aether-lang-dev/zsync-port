@@ -12,7 +12,8 @@ import std.string (
 import std.list (
     list_new, list_add_raw, list_get_raw, list_size
 )
-import extra.cryptography.legacy.digest as legacy
+import std.fs
+import extra.cryptography.legacy.sha1
 import zsync.control
 import rcksum.rcksum
 import rcksum.fileio
@@ -89,6 +90,30 @@ submit_source(s: *State, data: string, data_len: int) {
     rcksum.submit_source_buffer_p(s.rs, data, data_len)
 }
 
+// Submit the file at `path` as a seed, read a window at a time: memory does
+// not grow with the file. Returns "" or an error; an absent or unreadable
+// seed changes nothing (every block is then still needed), and after a read
+// error partway the blocks already matched are kept.
+//
+// Not the output file itself: fileio.open_rw truncated that when it was
+// opened, so it has nothing left to offer.
+submit_source_file(s: *State, path: string) -> string {
+    size, serr = fs.size(path)
+    if serr != "" {
+        return serr
+    }
+    if size + 32 * s.blocksize > 2147483647 {
+        return "seed file too large (the limit is 2 GiB)"
+    }
+    fd = fileio.open_ro(path)
+    if fd < 0 {
+        return "cannot open seed file"
+    }
+    _got, err = rcksum.submit_source_fd_p(s.rs, fd)
+    fileio.close_fd(fd)
+    return err
+}
+
 // NeededByteRanges: byte ranges of the target still missing. Returns a
 // std.list of *ByteRange.
 needed_byte_ranges(s: *State) -> ptr {
@@ -154,18 +179,37 @@ complete(s: *State) -> string {
     if want == "" {
         return ""
     }
-    out, n = fileio.read_at(s.fd, s.filelen, 0)
-    if n != s.filelen {
-        return "failed to read back file for verification"
-    }
-    got, e = legacy.sha1_hex(fileio.view(out, n))
-    if e != "" {
-        return "sha1 failed"
+    got, err = sha1_of_fd(s.fd, s.filelen)
+    if err != "" {
+        return err
     }
     if string_equals(lower(got), lower(want)) == 1 {
         return ""
     }
     return "checksum mismatch"
+}
+
+// SHA-1 (hex) of the first `len` bytes of `fd`, read in pieces.
+sha1_of_fd(fd: int, len: int) -> (string, string) {
+    ctx, cerr = sha1.new()
+    if cerr != "" {
+        return "", "sha1 failed"
+    }
+    pos = 0
+    while pos < len {
+        want = len - pos
+        if want > 65536 {
+            want = 65536
+        }
+        piece, n = fileio.read_at(fd, want, pos)
+        if n != want {
+            sha1.free_ctx(ctx)
+            return "", "failed to read back file for verification"
+        }
+        sha1.update(ctx, fileio.view(piece, n))
+        pos = pos + n
+    }
+    return sha1.final_hex(ctx), ""
 }
 
 lower(s: string) -> string {

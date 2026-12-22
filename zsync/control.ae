@@ -120,6 +120,12 @@ parse(data: string, data_len: int) -> *Control {
             } else if string_equals(key, "Min-Version") == 1 {
                 // assume ok
             } else if string_equals(key, "Length") == 1 {
+                if string_try_long(value) != 0 {
+                    // lengths and offsets are 32-bit ints here
+                    if string_get_long(value) > 2147483647 {
+                        return fail(c, "file too large (the limit is 2 GiB)")
+                    }
+                }
                 c.filelen = parse_int(value)
             } else if string_equals(key, "Filename") == 1 {
                 c.filename = value
@@ -173,6 +179,9 @@ parse(data: string, data_len: int) -> *Control {
         }
     }
 
+    if c.filelen > 2147483647 - c.blocksize {
+        return fail(c, "file too large (the limit is 2 GiB)")
+    }
     if c.filelen != 0 {
         if c.blocksize != 0 {
             c.blocks = (c.filelen + c.blocksize - 1) / c.blocksize

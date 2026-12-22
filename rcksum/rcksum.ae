@@ -623,58 +623,56 @@ submit_source_data(z: *RcksumState, data: string, data_len: int, offset: int) ->
     return got
 }
 
-// submit_source_buffer: match an entire in-memory source buffer in one
-// shot. This is the single-buffer specialization of Go's
-// SubmitSourceFile for inputs that fit in memory (seed files in the
-// zsync client are read whole). Replicates SubmitSourceFile's tail
-// padding: the buffer is zero-extended by `context` bytes (capped at
-// blocksize*16) so the rolling window can run off the end. Returns the
-// number of blocks matched.
+// submit_source_buffer: match an entire in-memory source buffer. Like Go's
+// SubmitSourceFile, the source is extended by `context` zero bytes, so that
+// its last block, short or not, is matched too. Returns the number of blocks
+// matched.
 submit_source_buffer(z: *RcksumState, data: string, data_len: int) -> int {
     if z.rsum_hash == null {
         build_hash(z)
     }
-    buf_size = z.block_size * 16
+    if data_len < z.block_size * 16 {
+        padded = fileio.pad_block(data, data_len, 0, data_len, data_len + z.context)
+        return submit_source_data(z, padded, data_len + z.context, 0)
+    }
+    // Scan the buffer as it is, then its last `context` bytes, padded, as
+    // the next window: no copy of a large buffer.
+    got = submit_source_data(z, data, data_len, 0)
+    tail_at = data_len - z.context
+    tail = fileio.pad_block(data, data_len, tail_at, z.context, 2 * z.context)
+    return got + submit_source_data(z, tail, 2 * z.context, tail_at)
+}
 
-    // Zero-pad: Go copies data_len bytes then appends context zero
-    // bytes, capped at buf_size. We mirror that effective length.
-    eff = data_len
-    if data_len < buf_size {
-        eff = data_len + z.context
-        if eff > buf_size {
-            eff = buf_size
+// submit_source_fd: match everything readable from `fd`, a window of 16
+// blocks at a time (Go's SubmitSourceFile). Successive windows overlap by
+// `context` bytes, which is what submit_source_data's carried state expects.
+// Returns (blocks matched, err); after an error the blocks already matched
+// are kept.
+submit_source_fd(z: *RcksumState, fd: int) -> (int, string) {
+    if z.rsum_hash == null {
+        build_hash(z)
+    }
+    window = z.block_size * 16
+    got = 0
+    pos = 0
+    while true {
+        data, n = fileio.read_at(fd, window, pos)
+        if n < 0 {
+            return got, "read failed"
         }
+        if n < window {
+            padded = fileio.pad_block(data, n, 0, n, n + z.context)
+            got = got + submit_source_data(z, padded, n + z.context, pos)
+            return got, ""
+        }
+        got = got + submit_source_data(z, data, n, pos)
+        pos = pos + window - z.context
     }
-    // Build the padded buffer (only when padding is needed).
-    padded = data
-    if eff > data_len {
-        zeros = make_zeros(eff - data_len)
-        padded = append_bytes(data, data_len, zeros, eff - data_len)
-    }
-    return submit_source_data(z, padded, eff, 0)
 }
 
-// Build a buffer of `n` zero bytes (length-aware).
-make_zeros(n: int) -> string {
-    return fileio.buf_alloc_str(n)
-}
-
-// Concatenate two length-aware byte buffers (binary-safe — does NOT use
-// string_concat which would truncate at the first NUL).
-append_bytes(a: string, a_len: int, b: string, b_len: int) -> string {
-    total = a_len + b_len
-    out = fileio.buf_alloc(total)
-    i = 0
-    while i < a_len {
-        fileio.buf_set(out, i, string_char_at_n(a, a_len, i) & 0xff)
-        i = i + 1
-    }
-    j = 0
-    while j < b_len {
-        fileio.buf_set(out, a_len + j, string_char_at_n(b, b_len, j) & 0xff)
-        j = j + 1
-    }
-    return fileio.buf_to_str(out, total)
+submit_source_fd_p(z: ptr, fd: int) -> (int, string) {
+    got, err = submit_source_fd(z as *RcksumState, fd)
+    return got, err
 }
 
 // ReadKnownData: read `len` bytes from the output file at `offset`.
@@ -684,14 +682,3 @@ read_known_data(z: *RcksumState, len: int, offset: int) -> (string, int) {
     }
     return fileio.read_at(z.fd, len, offset)
 }
-
-
-
-
-
-
-
-
-
-
-

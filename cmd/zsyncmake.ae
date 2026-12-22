@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2004,2005,2007,2009,2025,2026 Colin Phipps <cph@moria.org.uk>
 // SPDX-License-Identifier: Artistic-2.0
 //
-// zsyncmake entry point — thin CLI over cmd.mklib.
+// zsyncmake entry point — thin CLI over zsync.generate.
 
 import std.string (
     string_concat, string_length, string_char_at, string_equals,
@@ -11,7 +11,7 @@ import std.os (*)
 import std.fs
 import std.io
 import std.bytes
-import cmd.mklib
+import zsync.generate
 import rcksum.fileio
 
 VERSION() -> string {
@@ -72,11 +72,13 @@ main() {
         data, dlen = read_stdin()
     } else {
         de = ""
-        data, dlen, de = fs.read_binary(input)
+        size, de = fs.size(input)
         if de != "" {
             println("open: ${de}")
             exit(2)
         }
+        int size32 = size   // over 2 GiB: control_from_file refuses it
+        dlen = size32
         epoch, merr = fs.mtime(input)
         if merr == "" {
             mtime = fileio.rfc1123z(epoch)
@@ -84,11 +86,7 @@ main() {
     }
 
     if blocksize == 0 {
-        if dlen < 100000000 {
-            blocksize = 2048
-        } else {
-            blocksize = 4096
-        }
+        blocksize = generate.default_blocksize(dlen)
     }
     if fname == "" && is_stdin == 0 {
         fname = basename(input)
@@ -109,7 +107,18 @@ main() {
         }
     }
 
-    content, clen = mklib.generate_n(data, dlen, blocksize, fname, mtime, url)
+    content = ""
+    clen = 0
+    gerr = ""
+    if is_stdin == 1 {
+        content, clen, gerr = generate.control_from_bytes(data, dlen, blocksize, fname, mtime, url)
+    } else {
+        content, clen, gerr = generate.control_from_file(input, blocksize, fname, mtime, url)
+    }
+    if gerr != "" {
+        println("zsyncmake: ${gerr}")
+        exit(2)
+    }
 
     if string_equals(out, "") == 1 {
         // write the (binary) control file to stdout, length-explicit so

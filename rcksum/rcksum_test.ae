@@ -67,5 +67,67 @@ main() {
     assert.eq_str(h, result, "AAAAAAAABBBBBBBBCCCCCCCCDDDDDDDD", "file == target")
 
     fileio.close_fd(fd)
+
+    // An identical seed leaves nothing to fetch, the last block included,
+    // whatever the length is against the 16-block window; and the buffer
+    // and file forms match the same blocks.
+    sizes_ok = 1
+    forms_ok = 1
+    seq = 1
+    while seq <= 2 {
+        n = 17
+        while n < 420 {
+            by_buf = seed_todo(n, seq, 0)
+            by_fd = seed_todo(n, seq, 1)
+            if by_buf != by_fd {
+                forms_ok = 0
+                println("  len ${n} seq ${seq}: buffer leaves ${by_buf}, file leaves ${by_fd}")
+            }
+            // (with seq_matches 2 a lone odd last block has no partner)
+            if by_buf > seq - 1 {
+                sizes_ok = 0
+                println("  len ${n} seq ${seq}: ${by_buf} blocks unmatched")
+            }
+            n = n + 1
+        }
+        seq = seq + 1
+    }
+    assert.eq_int(h, sizes_ok, 1, "identical seed, lengths 17..419: all blocks matched")
+    assert.eq_int(h, forms_ok, 1, "buffer and file seeds match the same blocks")
     assert.report(h)
+}
+
+// Blocks still to do after seeding an n-byte pseudo-random target with
+// itself, as a buffer (from_file 0) or through a file (1).
+seed_todo(n: int, seq: int, from_file: int) -> int {
+    bs = 8
+    nb = (n + bs - 1) / bs
+    raw = fileio.buf_alloc(nb * bs)
+    x = 12345
+    i = 0
+    while i < n {
+        x = (x * 1103 + 12345) & 0xffffff
+        fileio.buf_set(raw, i, (x >> 8) & 0xff)
+        i = i + 1
+    }
+    data = fileio.buf_to_str(raw, nb * bs)
+    fileio.buf_free(raw)
+    z = rcksum.new(nb, bs, 4, 16, seq)
+    i = 0
+    while i < nb {
+        add_block(z, i, fileio.slice(data, nb * bs, i * bs, bs))
+        i = i + 1
+    }
+    out = fileio.open_rw("/tmp/zsync_rcksum_out.bin")
+    rcksum.set_target_fd(z, out)
+    if from_file == 1 {
+        sfd = fileio.open_rw("/tmp/zsync_rcksum_seed.bin")
+        fileio.write_at(sfd, data, n, 0)
+        _got, _err = rcksum.submit_source_fd(z, sfd)
+        fileio.close_fd(sfd)
+    } else {
+        rcksum.submit_source_buffer(z, data, n)
+    }
+    fileio.close_fd(out)
+    return rcksum.blocks_todo(z)
 }

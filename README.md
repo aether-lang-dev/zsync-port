@@ -84,16 +84,24 @@ install build/zsync build/zsyncmake /usr/local/bin
 install -D man/zsync.1 man/zsyncmake.1 /usr/local/man/man1/
 ```
 
+### As an Aether package
+
+The engine can be compiled into another Aether program, which moves the bytes
+itself: `ae add github.com/aether-lang-dev/zsync-port@v0.8.0`. See
+[PACKAGE.md](PACKAGE.md) for the functions and limits, and
+[LICENSING.md](LICENSING.md) for what the licence means for such a program.
+
 ### Source layout
 
 - `rcksum/` — the rolling-checksum engine: `ranges` (block-range set),
   `checksums` (Adler rsum + MD4), `rcksum` (hash tables + the rolling
   matcher + scatter-write), and `fileio.{ae,c}` (the positional-I/O +
   byte-buffer + RFC1123Z C shim).
-- `zsync/` — `control` (the `.zsync` control-file parser) and `download`
+- `zsync/` — `control` (the `.zsync` control-file parser), `generate`
+  (makes control files) and `download`
   (the high-level download State; named `download` because `state` is a
   reserved word in Aether).
-- `cmd/` — `zsync` (client), `mklib`+`zsyncmake` (generator), `clientlib`
+- `cmd/` — `zsync` (client), `zsyncmake` (generator), `clientlib`
   (the HTTP fetch core), and `fileserver` (a native Range-aware test server).
 - `test/` — a tiny in-tree assert harness (Artistic-2.0, no aeocha/aeb dep);
   `itest/run.sh` — the end-to-end integration test.
@@ -103,7 +111,7 @@ install -D man/zsync.1 man/zsyncmake.1 /usr/local/man/man1/
 This is a **complete, working port of the core protocol**. Everything is
 parity-tested against the original Go implementation:
 
-- `make test` → 7 test files, 94 assertions, all green. Reference values
+- `make test` → 8 test files, 156 assertions, all green. Reference values
   (rsums, MD4s, reconstructed-file SHA-1s) are generated from the actual Go
   code and asserted byte-exact, including the uint16-wraparound and MD4
   truncation edge cases.

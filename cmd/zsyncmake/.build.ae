@@ -1,17 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Colin Phipps <cph@moria.org.uk>
 // SPDX-License-Identifier: Artistic-2.0
 //
-// aeb build for `zsyncmake` (.zsync control-file generator). Links the
-// rcksum/fileio.c positional-I/O shim (zsyncmake imports rcksum.fileio).
+// aeb build for `zsyncmake` (.zsync control-file generator). The C
+// shim comes in by @source in rcksum/fileio.ae.
 import bldr
 import aether
-import aether (source, output, extra_source, no_closure_regen)
+import aether (source, output, no_closure_regen)
 
 main() {
     bldr.build() {
         aether.program() {
             source("../zsyncmake.ae")
-            extra_source("../../rcksum/fileio.c")
             no_closure_regen()
             output("zsyncmake")
         }

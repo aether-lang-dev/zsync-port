@@ -5,13 +5,12 @@
 // the zsync download endpoint). Pure Aether (std.http) — no C shim.
 import bldr
 import aether
-import aether (source, output, extra_source, no_closure_regen)
+import aether (source, output, no_closure_regen)
 
 main() {
     bldr.build() {
         aether.program() {
             source("../fileserver.ae")
-            extra_source("../../rcksum/fileio.c")
             no_closure_regen()
             output("fileserver")
         }

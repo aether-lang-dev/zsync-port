@@ -2,7 +2,8 @@
 
 **Filed by**: aeo Claude, 2026-12-22. An INBOUND ask (the other files here
 are zsync's asks of Aether).
-**Status**: open. Nothing in this repository has been changed.
+**Status**: answered in v0.8.0, see
+`REPLY-aeo-engine-as-a-package-dependency.md`.
 
 ## Who wants it and why
 

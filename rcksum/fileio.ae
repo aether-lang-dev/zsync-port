@@ -12,6 +12,8 @@
 // positional ops here are a 1:1 match for the std calls and could be
 // swapped if the fd model is ever revisited.
 
+@source("fileio.c")
+
 import std.string (
     string_char_at_n, bytes
 )

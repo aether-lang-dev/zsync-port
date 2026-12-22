@@ -1,8 +1,11 @@
-# zsync's Aether package dependencies, for `ae add` / `ae install`. The
-# build itself is the Makefile (plain make + ae, no aeb).
+# zsync as an Aether package (see PACKAGE.md), and its dependencies, for
+# `ae add` / `ae install`. The build itself is the Makefile (plain make + ae,
+# no aeb). modules = "." because the modules import each other by dotted path.
 [package]
 name = "zsync"
+version = "0.8.0"
 license = "Artistic-2.0"
+modules = "."
 
 [dependencies]
 "github.com/aether-lang-dev/aether-extra-cryptography" = "v0.1.1"

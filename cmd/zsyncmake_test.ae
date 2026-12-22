@@ -10,7 +10,7 @@
 
 import std.string
 import std.fs
-import cmd.mklib
+import zsync.generate
 import test.assert
 
 main() {
@@ -30,7 +30,8 @@ main() {
         assert.fatal(h, "fixture test/fixtures/go_ref.zsync or go_mtime.txt unavailable")
     }
 
-    out, olen = mklib.generate_n(data, dlen, 1024, "ctltest.dat", mtime, "http://example/ctltest.dat")
+    out, olen, ge = generate.control_from_bytes(data, dlen, 1024, "ctltest.dat", mtime, "http://example/ctltest.dat")
+    assert.eq_str(h, ge, "", "no error")
 
     assert.eq_int(h, olen, rlen, "output length matches Go (${olen} vs ${rlen})")
 
@@ -53,7 +54,28 @@ main() {
     }
     assert.eq_int(h, same, 1, "byte-identical to Go zsyncmake output")
 
+    // the path form reads the file a block at a time; same bytes
+    fout, flen, fe = generate.control_from_file("test/fixtures/ctltest.dat", 1024, "ctltest.dat", mtime, "http://example/ctltest.dat")
+    assert.eq_str(h, fe, "", "control_from_file: no error")
+    assert.eq_int(h, flen, rlen, "control_from_file: same length")
+    assert.eq_int(h, same_bytes(fout, flen, ref, rlen), 1, "control_from_file: byte-identical to Go")
+
+    _o1, _n1, e1 = generate.control_from_bytes(data, dlen, 1000, "", "", "")
+    assert.ok(h, e1 != "", "a block size that is not a power of two is refused")
+    _o2, _n2, e2 = generate.control_from_file("test/fixtures/no-such-file", 0, "", "", "")
+    assert.ok(h, e2 != "", "a missing file is an error")
+
     assert.report(h)
+}
+
+same_bytes(a: string, an: int, b: string, bn: int) -> int {
+    if an != bn { return 0 }
+    i = 0
+    while i < an {
+        if string_char_at_n(a, an, i) != string_char_at_n(b, bn, i) { return 0 }
+        i = i + 1
+    }
+    return 1
 }
 
 // Read the first line of a file (without trailing newline).

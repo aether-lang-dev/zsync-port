@@ -104,8 +104,13 @@ itest-304: bins
 itest-localu: bins
 	./itest/run_localu.sh
 
+# The engine as a package dependency of a scratch project (no network; also
+# cross-builds for aarch64-linux-musl when zig is on PATH).
+itest-consumer:
+	AE="$(AE)" ./itest/run_consumer.sh
+
 # All integration tests (each needs network; run sandbox disabled).
-itest-all: itest itest-tls itest-proxy itest-304 itest-localu
+itest-all: itest itest-tls itest-proxy itest-304 itest-localu itest-consumer
 
 clean:
 	rm -f rcksum/*.o build/*

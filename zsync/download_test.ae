@@ -65,5 +65,32 @@ main() {
     assert.eq_str(h, err, "", "complete() verifies SHA-1 OK")
 
     fileio.close_fd(fd)
+
+    // --- seeds given as files ---
+    // the identical file: nothing left to fetch
+    fd2 = fileio.open_rw("/tmp/zsync_state_out2.bin")
+    s2 = download.new_state(control.parse(zb, zl), fd2)
+    assert.eq_str(h, download.submit_source_file(s2, "test/fixtures/ctltest.dat"), "", "seed file read")
+    assert.eq_int(h, download.br_count(download.needed_byte_ranges(s2)), 0, "identical seed file: nothing needed")
+    assert.eq_str(h, download.complete(s2), "", "complete() after an identical seed file")
+
+    // absent, empty (as the output file itself is, once open_rw has
+    // truncated it), then shorter than the target
+    fd3 = fileio.open_rw("/tmp/zsync_state_out3.bin")
+    s3 = download.new_state(control.parse(zb, zl), fd3)
+    assert.ok(h, download.submit_source_file(s3, "test/fixtures/no-such-file") != "", "absent seed is an error")
+    assert.eq_int(h, download.status(s3), 0, "and changes nothing")
+    assert.eq_str(h, download.submit_source_file(s3, "/tmp/zsync_state_out3.bin"), "", "the truncated output file as seed: no error")
+    assert.eq_int(h, download.status(s3), 0, "and nothing matched")
+    all = download.needed_byte_ranges(s3)
+    assert.eq_int(h, download.br_count(all), 1, "one range needed")
+    assert.eq_int(h, download.br_at_fin(all, 0), olen - 1, "the whole file")
+    assert.ok(h, download.complete(s3) != "", "complete() refuses an incomplete file")
+    _w = fs.write_binary("/tmp/zsync_state_short.bin", fileio.view(orig, 3000))
+    assert.eq_str(h, download.submit_source_file(s3, "/tmp/zsync_state_short.bin"), "", "short seed: no error")
+    rest = download.needed_byte_ranges(s3)
+    assert.eq_int(h, download.br_at_start(rest, 0), 2048, "short seed: its two whole 1024-byte blocks matched")
+    fileio.close_fd(fd2)
+    fileio.close_fd(fd3)
     assert.report(h)
 }
